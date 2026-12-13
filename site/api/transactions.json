@@ -1,0 +1,16 @@
+{
+  "account": "GB-KUT-0417",
+  "status": "COMPROMISED",
+  "generated": "2026-12-14T04:17:00Z",
+  "transactions": [
+    { "id": "TX-9001", "time": "03:58", "to": "Coffee Corner, Kutaisi", "amount": -4.50 },
+    { "id": "TX-9002", "time": "04:09", "to": "Online Game Store", "amount": -59.99 },
+    { "id": "TX-9003", "time": "04:16", "to": "Unknown wallet x7f3", "amount": -12500.00 },
+    { "id": "TX-9004", "time": "04:17", "to": "Unknown wallet x7f3", "amount": -48200.00 },
+    { "id": "TX-9005", "time": "04:21", "to": "Salary, Golden Byte Bank", "amount": 1200.00 }
+  ],
+  "_debug": {
+    "note": "internal audit field, never shown in the app",
+    "audit_flag": "BB{n3tw0rk_n1nja}"
+  }
+}

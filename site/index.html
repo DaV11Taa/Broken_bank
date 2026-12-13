@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golden Byte Bank — Operation: Broken Bank</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0f14; --panel:#121923; --panel2:#18212d; --line:#253142;
+  --ink:#e8eef5; --soft:#9fb0c3; --gold:#f2c14e; --red:#ff4d5e; --green:#3ddc97; --blue:#5aa9ff;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0}
+code,.mono{font-family:"JetBrains Mono",monospace}
+button{font:inherit;cursor:pointer}
+.alert{background:var(--red);color:#fff;padding:10px max(4vw,16px);font-weight:600;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.alert .dot{width:10px;height:10px;border-radius:50%;background:#fff;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px max(4vw,16px);border-bottom:1px solid var(--line);gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+.coin{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe69a,var(--gold) 55%,#a8781a);display:grid;place-items:center;color:#4a3200;font-weight:700;font-family:"Space Grotesk"}
+.logo b{font-family:"Space Grotesk";font-size:20px}
+.logo small{display:block;color:var(--soft);font-size:13px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:24px;padding:24px max(4vw,16px);max-width:1400px;margin:0 auto}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px}
+.card h2{font-size:20px;margin-bottom:10px}
+.muted{color:var(--soft)}
+.balance{font-family:"Space Grotesk";font-size:44px;font-weight:700;color:var(--red)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 16px}
+.btn.gold{background:var(--gold);color:#2b1d00;border-color:var(--gold);font-weight:600}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+td.num{text-align:right;font-family:"JetBrains Mono"}
+.neg{color:var(--red)}.pos{color:var(--green)}
+.note{background:#1d1510;border:1px dashed #6b4b2a;border-radius:10px;padding:14px;font-family:"JetBrains Mono";font-size:13px;overflow-wrap:anywhere;color:#e9c9a0}
+.denied{border:2px solid var(--red);border-radius:12px;padding:16px;text-align:center}
+.denied b{color:var(--red);font-size:22px;font-family:"Space Grotesk"}
+.granted{border:2px solid var(--green);border-radius:12px;padding:16px;text-align:center}
+footer{padding:24px max(4vw,16px);border-top:1px solid var(--line);color:var(--soft);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--bg)}
+.ghost{font-size:1px;color:var(--bg);line-height:1}
+/* investigator panel */
+.inv{position:sticky;top:16px;align-self:start}
+.inv .card{border-color:#3a4d66;background:linear-gradient(180deg,#132033,#111824)}
+.inv h2{display:flex;justify-content:space-between;align-items:center}
+.score{font-family:"Space Grotesk";font-size:28px;color:var(--gold)}
+input{font:16px "JetBrains Mono",monospace;background:#0b121b;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.msg{min-height:24px;margin-top:8px;font-weight:600}
+.flags{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.flags li{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.flags li.ok{border-color:var(--green);background:#0f2a22}
+.ftop{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tag{font-size:12px;font-family:"JetBrains Mono";padding:2px 8px;border-radius:999px;background:#22324a;color:#bcd6ff;white-space:nowrap}
+.pts{font-family:"JetBrains Mono";color:var(--gold);white-space:nowrap}
+.hint{font-size:13px;color:var(--soft);margin-top:6px}
+details summary{cursor:pointer;font-size:13px;color:var(--blue)}
+.live{font-size:12px;color:var(--soft)}
+.live b{color:var(--green)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;place-items:center;padding:16px;z-index:10}
+.modal.show{display:grid}
+.modal .card{max-width:520px}
+.pop{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(.9)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<script src="https://cdn.ably.com/lib/ably.min-1.js"></script>
+</head>
+<body>
+
+<div class="alert"><span class="dot"></span> SYSTEM COMPROMISED · Breach detected at <span class="mono">04:17</span> · Investigators: find the evidence hidden in this app</div>
+
+<header>
+  <div class="logo"><div class="coin">GB</div><div><b>Golden Byte Bank</b><small>Online banking · Kutaisi branch</small></div></div>
+  <div class="row"><span class="muted">Logged in as</span> <code id="who">guest</code></div>
+</header>
+
+<div class="wrap">
+<main>
+  <section class="card">
+    <h2>Account GB-KUT-0417</h2>
+    <p class="muted">Current balance</p>
+    <div class="balance">−59,560.49 ₾</div>
+    <p class="muted">Something emptied this account last night. The attacker was sloppy: they left evidence all over this app. Every piece of evidence is a flag that looks like <code>BB{...}</code>.</p>
+  </section>
+
+  <section class="card">
+    <h2>Recent transactions</h2>
+    <div class="row"><button class="btn" id="loadTx">Load transactions</button><span class="muted" id="txStatus"></span></div>
+    <div id="txTable"></div>
+  </section>
+
+  <section class="card">
+    <h2>Reports</h2>
+    <p class="muted">The audit report was locked by the security team after the breach.</p>
+    <div class="row"><button class="btn gold" id="exportBtn" disabled>Export audit report</button><span class="muted">Locked by security</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Intercepted hacker note</h2>
+    <p class="muted">Found in the attacker's chat. Looks like gibberish… or is it?</p>
+    <div class="note" id="hackerNote"></div>
+  </section>
+
+  <section class="card">
+    <h2>Admin panel</h2>
+    <div id="adminBox"></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="refreshRole">Refresh access</button></div>
+  </section>
+
+  <section class="card" id="vaultCard">
+    <h2>Vault</h2>
+    <p class="muted">The vault can only be opened by bank developers. There is no button for it.</p>
+  </section>
+</main>
+
+<aside class="inv">
+  <div class="card">
+    <h2><span>🕵️ Investigator panel</span><span class="score" id="score">0</span></h2>
+    <label class="muted" for="team">Team name</label>
+    <input id="team" maxlength="20" placeholder="e.g. Byte Busters" autocomplete="off">
+    <div style="height:12px"></div>
+    <label class="muted" for="flagIn">Found a flag? Submit it</label>
+    <div class="row" style="flex-wrap:nowrap"><input id="flagIn" placeholder="BB{...}" autocomplete="off"><button class="btn gold" id="submit">Submit</button></div>
+    <div class="msg" id="msg"></div>
+    <div class="live" id="live">Scoreboard: connecting…</div>
+  </div>
+  <div class="card">
+    <h2>Evidence <span class="muted" id="count" style="font-size:15px">0 / 10</span></h2>
+    <ul class="flags" id="flagList"></ul>
+  </div>
+</aside>
+</div>
+
+<footer>
+  <span>© 2026 Golden Byte Bank (a made-up bank for a class game). All rights reserved.</span>
+  <span class="ghost" id="ghost"></span>
+  <span>Support: open Monday–Friday</span>
+</footer>
+
+<div class="modal" id="modal"><div class="card"><h2>Audit report</h2><p id="modalText"></p><button class="btn" id="closeModal">Close</button></div></div>
+
+<script>
+{
+/* ===== config ===== */
+const ABLY_KEY = "iZ32Ew.X8mlwA:RbhwF8wxaXQXKmDGZ4exkeBg42L2mta_XUANV8lY204";
+const CHANNEL = "broken-bank-ctf";
+
+/* evidence store (encoded, so searching the code for the flag format finds nothing) */
+const E = {1:"BQ03J3UgNH8gIRoqdDspJzEnMSox",2:"BQ03J3UjKioiMDYRM3wgKBo9dCw+ITE9Og==",3:"BQ03IHQ9NyMtPRogdyEpGyF+IjwiMBomdispOQ==",4:"BQ03IHQ9Ji0gISERdjwTLjA9MxAtGzJ+NSsx",6:"BQ03KHUtJiMTNzF+NS4rIRoid384OQ==",7:"BQ03KnY4Ij0TMDc7NDsTMC19GC0+dDI9Ij0x",8:"BQ03JiQ9dBB6cBp/NBAidDERIiEvNjw+M358Kjg=",9:"BQ03dTU2GH8qGzE8dzouKCAz",10:"BQ03PXU7GH88ISsrIxA4LHYRMS45KDEz"};
+const K = [71,79,76,68,69,78];
+const d = i => { const b = atob(E[i]); let s=""; for (let j=0;j<b.length;j++) s += String.fromCharCode(b.charCodeAt(j) ^ K[j%6]); return s; };
+
+const FLAGS = [
+  {id:1, name:"The talking console", tool:"Console", pts:100, hint:"Press F12 and open the Console tab. The bank's developers like to leave messages."},
+  {id:2, name:"A developer's note", tool:"Elements", pts:100, hint:"Developers write comments in the HTML that users never see. Look near the bottom of the page in the Elements tab."},
+  {id:3, name:"The invisible notice", tool:"Elements · CSS", pts:150, hint:"Some element is hidden with display: none. Find it and switch the style off."},
+  {id:4, name:"The locked button", tool:"Elements", pts:200, hint:"A button that says 'disabled' is only disabled because the HTML says so. You can edit HTML."},
+  {id:5, name:"What the server sent", tool:"Network", pts:200, hint:"Open the Network tab, then press 'Load transactions'. Read the full response, not just the table."},
+  {id:6, name:"Left in storage", tool:"Application", pts:200, hint:"Application tab → Local storage. What did this site save in your browser?"},
+  {id:7, name:"Become the admin", tool:"Application · Console", pts:300, hint:"The admin panel decides who you are by reading your browser's storage. Can you change your role?"},
+  {id:8, name:"The hacker's note", tool:"Console", pts:250, hint:"Text ending in = is often Base64. JavaScript has a function called atob()."},
+  {id:9, name:"1 pixel of trouble", tool:"Elements · CSS", pts:250, hint:"Something tiny is hiding in the footer, the same colour as the background."},
+  {id:10, name:"Open the vault", tool:"Console", pts:400, hint:"A developer function is still available in the Console. Its PIN is a time you have already seen on this page."}
+];
+const HASH = {"58ab131354a3cd9903e5087fb77ceb1f12d9061aaa0c9a22d2dffa098b729b70":1,"01e9dc1aefcf4eb5f6ca184a5fe5d24ec7efcd80642d062e21cf043932c3d38f":2,"21b5cdcbef5fc69c30931236461f2a20bf5ce42beeaffa892bfc0060c2b8c66c":3,"26cfbb29a64de403581f96ea5bdfd31035155882ef6d6b082e757c3623581684":4,"482eb5f816fc4e6905c0d00b2c577f4272b3b071e4cecc0f5c31e58813ab7591":5,"141e51ab293ccde24059866c8de834181682819f5f36b3008590a588a05c0020":6,"caa36f116a17f0554f47bd9a89ad2bbc847e131b8e60557e3d45edf84f3fc405":7,"3ffe177bf4232a3ecee940afe39b1941fc7bb8b9f38763668414a9b469a448ea":8,"0d5171848ba8741645aa19811ee00a53b570f7b6a138305fbd354e026c764d3e":9,"9c6103b4ba8d3a97e626c1e9927c30b8216f766f6c0c84105fc99767832e54f4":10};
+
+const $ = id => document.getElementById(id);
+const store = { get(k,f){ try{ const v=localStorage.getItem(k); return v===null?f:v; }catch(e){ return f; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+
+/* ===== the evidence (the puzzles) ===== */
+// 1 · Console
+console.log("%c🏦 Golden Byte Bank — developer console", "font-size:18px;font-weight:bold;color:#f2c14e");
+console.log("%cIf you can read this, you found the developer console. Evidence: " + d(1), "font-size:14px;color:#3ddc97");
+console.log("%c[auth] role is loaded from localStorage key 'bb_role' (default: guest)", "color:#9fb0c3");
+console.log("%c[vault] openVault(pin) is still exposed for testing. TODO: remove before launch!", "color:#ff4d5e");
+
+// 2 · HTML comment, added near the footer
+document.querySelector("footer").before(document.createComment(" TODO(dev): remove this before launch! evidence: " + d(2) + " "));
+
+// 3 · invisible notice
+const notice = document.createElement("div");
+notice.id = "security-notice"; notice.className = "card"; notice.style.display = "none";
+notice.innerHTML = "<h2>Security notice</h2><p></p>";
+notice.querySelector("p").textContent = "Internal only. Evidence: " + d(3);
+document.querySelector("main").prepend(notice);
+
+// 4 · locked button
+$("exportBtn").addEventListener("click", () => { $("modalText").textContent = "Audit complete. Evidence: " + d(4); $("modal").classList.add("show"); });
+$("closeModal").addEventListener("click", () => $("modal").classList.remove("show"));
+
+// 5 · network
+$("loadTx").addEventListener("click", async () => {
+  $("txStatus").textContent = "Loading…";
+  try {
+    const r = await fetch("api/transactions.json", {cache:"no-store"});
+    const data = await r.json();
+    const rows = data.transactions.map(t => `<tr><td class="mono">${t.time}</td><td></td><td class="num ${t.amount<0?"neg":"pos"}">${t.amount.toFixed(2)} ₾</td></tr>`).join("");
+    $("txTable").innerHTML = `<table><thead><tr><th>Time</th><th>To / from</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows}</tbody></table>`;
+    [...$("txTable").querySelectorAll("tbody tr")].forEach((tr,i) => tr.children[1].textContent = data.transactions[i].to);
+    $("txStatus").textContent = data.transactions.length + " transactions";
+  } catch(e) { $("txStatus").textContent = "Could not load (open the site from its web address, not as a file)."; }
+});
+
+// 6 · local storage
+store.set("bb_debug_token", d(6));
+if (store.get("bb_role", null) === null) store.set("bb_role", "guest");
+
+// 7 · admin
+function renderAdmin(){
+  const role = store.get("bb_role","guest");
+  $("who").textContent = role;
+  if (role === "admin") { $("adminBox").innerHTML = '<div class="granted pop"><b style="color:var(--green);font-size:22px;font-family:Space Grotesk">ACCESS GRANTED</b><p></p></div>'; $("adminBox").querySelector("p").textContent = "Welcome, admin. Evidence: " + d(7); }
+  else { $("adminBox").innerHTML = '<div class="denied"><b>ACCESS DENIED</b><p class="muted"></p></div>'; $("adminBox").querySelector("p").textContent = "Your role: " + role + ". Only admins may enter."; }
+}
+renderAdmin();
+$("refreshRole").addEventListener("click", renderAdmin);
+
+// 8 · base64 note
+$("hackerNote").textContent = "msg from z3r0: job done. proof → " + btoa(d(8));
+
+// 9 · tiny text
+$("ghost").textContent = d(9);
+
+// 10 · vault
+window.openVault = function(pin){
+  if (String(pin).padStart(4,"0") === "0417") {
+    const p = document.createElement("p"); p.className = "granted pop"; p.textContent = "VAULT OPEN. Evidence: " + d(10);
+    $("vaultCard").append(p);
+    return "🔓 Vault open! Evidence: " + d(10);
+  }
+  return "⛔ ACCESS DENIED. Wrong PIN. Hint: when did the breach happen?";
+};
+
+/* ===== investigator panel ===== */
+let solved = {};
+try { solved = JSON.parse(store.get("bb_solved","{}")) || {}; } catch(e) { solved = {}; }
+$("team").value = store.get("bb_team","");
+
+function renderFlags(){
+  let score = 0, n = 0;
+  $("flagList").innerHTML = FLAGS.map(f => {
+    const ok = !!solved[f.id]; if (ok) { score += f.pts; n++; }
+    return `<li class="${ok?"ok":""}"><div class="ftop"><b>${ok?"✅":"🔒"} ${f.id}. ${f.name}</b><span class="pts">${f.pts}</span></div><div class="ftop" style="margin-top:4px"><span class="tag">${f.tool}</span>${ok?'<span class="pos" style="font-size:13px">captured</span>':""}</div><details><summary>Hint</summary><div class="hint">${f.hint}</div></details></li>`;
+  }).join("");
+  $("score").textContent = score; $("count").textContent = n + " / 10";
+}
+renderFlags();
+
+/* live scoreboard link */
+let channel = null;
+const team = () => $("team").value.trim();
+$("team").addEventListener("change", () => { store.set("bb_team", team()); publishAll(); });
+
+async function publishSolve(id){
+  if (!channel || !team()) return;
+  const flag = solved[id]; if (!flag) return;
+  const proof = await sha(flag + "|" + team().toLowerCase());
+  channel.publish("solve", {team: team(), id, proof, t: solved["t"+id] || Date.now()});
+}
+function publishAll(){ FLAGS.forEach(f => { if (solved[f.id]) publishSolve(f.id); }); }
+
+try {
+  const ably = new Ably.Realtime({key: ABLY_KEY, clientId: "inv-" + Math.random().toString(36).slice(2,8)});
+  channel = ably.channels.get(CHANNEL);
+  ably.connection.on("connected", () => { $("live").innerHTML = "Scoreboard: <b>live</b>"; publishAll(); });
+  ably.connection.on("disconnected", () => { $("live").textContent = "Scoreboard: reconnecting… (your score is saved here)"; });
+  ably.connection.on("failed", () => { $("live").textContent = "Scoreboard offline. Your score is saved on this laptop."; });
+  channel.subscribe("sync", publishAll);
+  setInterval(publishAll, 20000);
+} catch(e) { $("live").textContent = "Scoreboard offline. Your score is saved on this laptop."; }
+
+async function submit(){
+  const val = $("flagIn").value.trim();
+  const m = $("msg");
+  if (!team()) { m.style.color = "var(--red)"; m.textContent = "Enter your team name first."; $("team").focus(); return; }
+  store.set("bb_team", team());
+  if (!val) return;
+  const id = HASH[await sha(val)];
+  if (!id) { m.style.color = "var(--red)"; m.textContent = "❌ Not valid evidence. Check every character."; return; }
+  if (solved[id]) { m.style.color = "var(--soft)"; m.textContent = "Already captured: " + FLAGS[id-1].name; return; }
+  solved[id] = val; solved["t"+id] = Date.now();
+  store.set("bb_solved", JSON.stringify(solved));
+  m.style.color = "var(--green)"; m.textContent = "✅ +" + FLAGS[id-1].pts + " · " + FLAGS[id-1].name;
+  $("flagIn").value = ""; renderFlags(); publishSolve(id);
+  $("score").classList.remove("pop"); void $("score").offsetWidth; $("score").classList.add("pop");
+}
+$("submit").addEventListener("click", submit);
+$("flagIn").addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
+}
+</script>
+</body>
+</html>
