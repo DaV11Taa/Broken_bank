@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broken Bank — Scoreboard (TEACHER ONLY)</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* TEACHER ONLY: this file contains the answers. Never upload it with the site. */
+:root{--bg:#0b0f14;--panel:#121923;--line:#253142;--ink:#e8eef5;--soft:#9fb0c3;--gold:#f2c14e;--red:#ff4d5e;--green:#3ddc97;--blue:#5aa9ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Inter,system-ui,sans-serif}
+h1,h2{font-family:"Space Grotesk",sans-serif;margin:0}
+button{font:inherit;cursor:pointer;background:#18212d;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+button.gold{background:var(--gold);color:#2b1d00;border-color:var(--gold);font-weight:600}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 32px;border-bottom:1px solid var(--line)}
+header h1{font-size:34px}
+header h1 span{color:var(--red)}
+.timer{font-family:"JetBrains Mono";font-size:56px;font-weight:600;color:var(--gold)}
+.timer.low{color:var(--red)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.live{font-size:15px;color:var(--soft)}
+.live b{color:var(--green)}
+.wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:24px;padding:24px 32px}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+.board{display:grid;gap:12px}
+.team{display:grid;grid-template-columns:60px minmax(0,1fr) 120px;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;transition:transform .4s}
+.team .rank{font-family:"Space Grotesk";font-size:34px;font-weight:700;color:var(--soft);text-align:center}
+.team:nth-child(1) .rank{color:var(--gold)}
+.team .name{font-family:"Space Grotesk";font-size:26px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:12px;background:#0b121b;border-radius:999px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:999px;transition:width .6s}
+.dots{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.dots span{width:22px;height:22px;border-radius:6px;background:#1c2736;font:12px "JetBrains Mono";display:grid;place-items:center;color:var(--soft)}
+.dots span.ok{background:var(--green);color:#062016;font-weight:600}
+.dots span.fb{background:var(--gold);color:#2b1d00}
+.team .pts{font-family:"JetBrains Mono";font-size:34px;font-weight:600;color:var(--gold);text-align:right}
+.empty{color:var(--soft);padding:40px;text-align:center;border:2px dashed var(--line);border-radius:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:20px}
+.panel h2{font-size:22px;margin-bottom:10px}
+.feed{list-style:none;padding:0;margin:0;display:grid;gap:8px;max-height:52vh;overflow:auto}
+.feed li{font-size:16px;border-left:4px solid var(--green);padding:6px 10px;background:#0f1a22;border-radius:6px}
+.feed li.fb{border-color:var(--gold)}
+.feed time{color:var(--soft);font-family:"JetBrains Mono";font-size:13px}
+.keys{display:none;font:14px "JetBrains Mono";line-height:1.8}
+.keys.show{display:block}
+.toast{position:fixed;left:50%;top:24px;transform:translateX(-50%);background:var(--gold);color:#2b1d00;font:700 28px "Space Grotesk";padding:14px 28px;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.5);opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+<script src="https://cdn.ably.com/lib/ably.min-1.js"></script>
+</head>
+<body>
+<header>
+  <div><h1>Operation: <span>Broken Bank</span></h1><div class="live" id="live">Connecting…</div></div>
+  <div class="timer" id="timer">30:00</div>
+  <div class="ctl">
+    <button class="gold" id="start">Start</button>
+    <button id="reset30">Reset timer</button>
+    <button id="keyBtn">Answer key</button>
+    <button id="clear">Clear scores</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="board" id="board"><div class="empty">Waiting for the first team to capture a flag…</div></div>
+  <aside>
+    <div class="panel"><h2>Live feed</h2><ul class="feed" id="feed"></ul></div>
+    <div class="panel"><h2>Points</h2><div style="font-size:15px;color:var(--soft)">Each flag has its own points (100–400). The first team to capture a flag gets +50 <b style="color:var(--gold)">first blood</b>.</div>
+      <div class="keys" id="keys"></div></div>
+  </aside>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const ABLY_KEY = "iZ32Ew.X8mlwA:RbhwF8wxaXQXKmDGZ4exkeBg42L2mta_XUANV8lY204";
+const CHANNEL = "broken-bank-ctf";
+const FLAGS = {
+  1:{f:"BB{c0ns0le_d3tective}",pts:100,name:"The talking console"},
+  2:{f:"BB{c0mments_t3ll_s3crets}",pts:100,name:"A developer's note"},
+  3:{f:"BB{d1splay_n0ne_d0esnt_h1de}",pts:150,name:"The invisible notice"},
+  4:{f:"BB{d1sabled_1s_just_a_w0rd}",pts:200,name:"The locked button"},
+  5:{f:"BB{n3tw0rk_n1nja}",pts:200,name:"What the server sent"},
+  6:{f:"BB{l0cal_st0rage_l00t}",pts:200,name:"Left in storage"},
+  7:{f:"BB{n3ver_trust_th3_br0wser}",pts:300,name:"Become the admin"},
+  8:{f:"BB{bas3_64_1s_n0t_encrypt10n}",pts:250,name:"The hacker's note"},
+  9:{f:"BB{1px_0f_tr0uble}",pts:250,name:"1 pixel of trouble"},
+  10:{f:"BB{y0u_0pened_th3_vault}",pts:400,name:"Open the vault"}
+};
+const FB = 50;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+
+/* state: solves[teamKey] = {name, flags:{id:time}} ; firstBlood[id] = teamKey */
+let S = {solves:{}, first:{}, feed:[]};
+try { S = JSON.parse(localStorage.getItem("bb_board")) || S; } catch(e) {}
+const save = () => { try { localStorage.setItem("bb_board", JSON.stringify(S)); } catch(e) {} };
+
+$("keys").innerHTML = Object.entries(FLAGS).map(([i,x]) => `${i}. ${esc(x.f)}`).join("<br>");
+$("keyBtn").addEventListener("click", () => $("keys").classList.toggle("show"));
+
+function scoreOf(k){
+  const t = S.solves[k]; let p = 0;
+  for (const id in t.flags) { p += FLAGS[id].pts; if (S.first[id] === k) p += FB; }
+  return p;
+}
+function render(){
+  const keys = Object.keys(S.solves);
+  if (!keys.length) { $("board").innerHTML = '<div class="empty">Waiting for the first team to capture a flag…</div>'; }
+  else {
+    const rows = keys.map(k => ({k, name:S.solves[k].name, p:scoreOf(k), n:Object.keys(S.solves[k].flags).length, last:Math.max(...Object.values(S.solves[k].flags))}))
+      .sort((a,b) => b.p - a.p || a.last - b.last);
+    const max = 2150 + 10*FB;
+    $("board").innerHTML = rows.map((r,i) => `<div class="team"><div class="rank">${i+1}</div><div><div class="name">${esc(r.name)}</div>
+      <div class="bar"><i style="width:${Math.round(r.p/max*100)}%"></i></div>
+      <div class="dots">${Object.keys(FLAGS).map(id => `<span class="${S.solves[r.k].flags[id] ? (S.first[id]===r.k ? "ok fb" : "ok") : ""}">${id}</span>`).join("")}</div></div>
+      <div class="pts">${r.p}</div></div>`).join("");
+  }
+  $("feed").innerHTML = S.feed.slice(-40).reverse().map(f => `<li class="${f.fb?"fb":""}"><time>${esc(f.time)}</time> ${f.fb?"🩸 FIRST BLOOD · ":""}<b>${esc(f.team)}</b> captured ${esc(FLAGS[f.id].name)}</li>`).join("");
+}
+render();
+
+let toastT;
+function toast(text){ $("toast").textContent = text; $("toast").classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("show"), 3500); }
+
+async function onSolve(msg){
+  const d = msg.data || {};
+  const id = Number(d.id); const name = String(d.team||"").trim().slice(0,20);
+  if (!FLAGS[id] || !name) return;
+  const k = name.toLowerCase();
+  if (S.solves[k] && S.solves[k].flags[id]) return;              // already counted
+  if (d.proof !== await sha(FLAGS[id].f + "|" + k)) return;       // fake or wrong: ignore
+  if (!S.solves[k]) S.solves[k] = {name, flags:{}};
+  const t = msg.timestamp || Date.now();
+  S.solves[k].flags[id] = t;
+  let fb = false;
+  if (!S.first[id]) { S.first[id] = k; fb = true; toast("🩸 First blood: " + name + " · " + FLAGS[id].name); }
+  S.feed.push({team:name, id, fb, time:new Date(t).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})});
+  save(); render();
+}
+
+try {
+  const ably = new Ably.Realtime({key: ABLY_KEY, clientId: "scoreboard"});
+  const ch = ably.channels.get(CHANNEL);
+  ably.connection.on("connected", () => { $("live").innerHTML = "Scoreboard <b>live</b> · students open the site and enter a team name"; ch.publish("sync", {}); });
+  ably.connection.on("disconnected", () => { $("live").textContent = "Reconnecting…"; });
+  ably.connection.on("failed", () => { $("live").textContent = "Could not connect to Ably. Check the key."; });
+  ch.subscribe("solve", onSolve);
+} catch(e) { $("live").textContent = "Could not connect to Ably."; }
+
+/* timer */
+let left = 30*60, timerId = null;
+const showT = () => { const m = Math.floor(left/60), s = left%60; $("timer").textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`; $("timer").classList.toggle("low", left <= 300); };
+$("start").addEventListener("click", () => {
+  if (timerId) { clearInterval(timerId); timerId = null; $("start").textContent = "Start"; return; }
+  $("start").textContent = "Pause";
+  timerId = setInterval(() => { if (left > 0) { left--; showT(); } else { clearInterval(timerId); timerId = null; $("start").textContent = "Start"; toast("⏰ Time is up! Hands off the keyboards."); } }, 1000);
+});
+$("reset30").addEventListener("click", () => { left = 30*60; showT(); });
+$("clear").addEventListener("click", () => {
+  if ($("clear").dataset.sure) { S = {solves:{}, first:{}, feed:[]}; save(); render(); $("clear").textContent = "Clear scores"; delete $("clear").dataset.sure; }
+  else { $("clear").dataset.sure = 1; $("clear").textContent = "Click again to clear"; setTimeout(() => { $("clear").textContent = "Clear scores"; delete $("clear").dataset.sure; }, 3000); }
+});
+showT();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+OPERATION: BROKEN BANK — TEACHER GUIDE
+======================================
+
+WHAT IS IN THIS FOLDER
+- site/              The CTF website for students. Deploy THIS folder only.
+- scoreboard.html    The live scoreboard for the projector. TEACHER ONLY: it contains all the answers.
+                     Never upload it with the site, never share it.
+- TEACHER-GUIDE.txt  This file.
+
+
+BEFORE CLASS (10 minutes)
+1. Deploy the "site" folder (it has index.html and api/transactions.json):
+   - Vercel: new project from the folder (or "vercel" in a terminal inside site/), or
+   - Netlify Drop: open app.netlify.com/drop and drag the site folder onto the page.
+   The site MUST be opened from its web address. Opened as a file, flag 5 (Network) does not work.
+2. Double-click scoreboard.html on the projector laptop. It says "Scoreboard live" when connected.
+   Open it BEFORE students start, and keep it open (scores are saved in that browser).
+3. Open the student site yourself once, enter a team name like "Teacher test", submit one flag,
+   and check it appears on the scoreboard. Then press "Clear scores" (click twice).
+4. Make a QR code / short link for the site address for the projector.
+
+The scoreboard uses the same Ably key as the earlier lessons (it's at the top of both files).
+After the course, make a new key in Ably and delete this one.
+
+
+DURING THE GAME
+- Teams of 2–3, one laptop per team, Chrome.
+- Each team types a team name in the Investigator panel, then submits flags. Same team name = same team.
+- Press Start on the scoreboard: 30 minutes.
+- First team to capture a flag gets +50 "first blood". Points: 2150 for all flags, up to 2650 with first bloods.
+- If a team's laptop disconnects, their score is saved in their browser and re-sent every 20 seconds.
+- Fake submissions are ignored: the scoreboard checks a code that only a real flag can produce.
+
+
+ANSWER KEY (how each flag is found)
+ 1. BB{c0ns0le_d3tective}          100  F12 → Console. Printed when the page loads.
+ 2. BB{c0mments_t3ll_s3crets}       100  Elements → an HTML comment just above <footer>.
+ 3. BB{d1splay_n0ne_d0esnt_h1de}    150  Elements → <div id="security-notice" style="display:none">
+                                         at the top of <main>. Untick display:none in Styles (or read its text).
+ 4. BB{d1sabled_1s_just_a_w0rd}     200  Elements → "Export audit report" button → delete the disabled
+                                         attribute → click the button → a popup shows the flag.
+ 5. BB{n3tw0rk_n1nja}               200  Network → press "Load transactions" → click transactions.json →
+                                         Response/Preview → _debug.audit_flag (not shown in the table).
+ 6. BB{l0cal_st0rage_l00t}          200  Application → Local storage → the site → key bb_debug_token.
+ 7. BB{n3ver_trust_th3_br0wser}     300  Change localStorage bb_role from "guest" to "admin"
+                                         (Application tab, or Console: localStorage.setItem("bb_role","admin")),
+                                         then press "Refresh access" in the Admin panel.
+ 8. BB{bas3_64_1s_n0t_encrypt10n}   250  The hacker note ends with Base64 text. Console: atob("QkJ7...")
+ 9. BB{1px_0f_tr0uble}              250  Elements → <footer> → <span class="ghost"> (1px, same colour as background).
+10. BB{y0u_0pened_th3_vault}        400  The Console says openVault(pin) exists. The PIN is the breach time
+                                         from the red banner, 04:17 → Console: openVault("0417")
+
+
+DEBRIEF QUESTIONS (after the game)
+- Flag 7: the admin panel trusted the browser. What should a real bank do instead? (check on the server)
+- Flag 8: is Base64 encryption? (no: anyone can decode it)
+- Flags 2, 5, 6, 10: developers left secrets in comments, responses, storage and test functions.
+  What does that teach you about your own Lovable apps?
+- Which tab will you open first next time your own app breaks? (Console, then Network)
+
+
+FOR STRONG TEAMS
+The flags are stored scrambled inside the page's code, so searching the code for "BB{" finds nothing.
+A team that reads the code and unscrambles them has done real reverse engineering. Let them,
+and ask them to explain how they did it.
